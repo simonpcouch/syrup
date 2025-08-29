@@ -67,7 +67,7 @@ syrup <- function(
   expr,
   interval = .5,
   peak = FALSE,
-  env = caller_env(),  
+  env = caller_env(),
   save_csv_results = character(0)
 ) {
   expr <- substitute(expr)
@@ -80,7 +80,7 @@ syrup <- function(
   if (!is_environment(env)) {
     abort("`env` must be an environment.")
   }
-  if (length(save_csv_results) !=0 && !is_string(save_csv_results)) {
+  if (length(save_csv_results) != 0 && !is_string(save_csv_results)) {
     abort("`save_csv_results` must be a single file name.")
   }
 
@@ -96,13 +96,18 @@ syrup <- function(
   # regularly take snapshots of memory usage of R sessions
   sesh$call(
     function(
-      interval, keep_going_file, ps_r_processes, exclude, peak, save_csv_results
+      interval,
+      keep_going_file,
+      ps_r_processes,
+      exclude,
+      peak,
+      save_csv_results
     ) {
       id <- 1
       res <- ps_r_processes(id = id)
       current_peak <- sum(res$rss, na.rm = TRUE)
       if (length(save_csv_results) == 1 & nrow(res) > 0) {
-          write.csv(res, file = save_csv_results)
+        write.csv(res, file = save_csv_results)
       }
       while (file.exists(keep_going_file)) {
         id <- id + 1
@@ -156,4 +161,4 @@ syrup <- function(
   res <- mutate_pct_cpu(res)
 
   res
-  }
+}

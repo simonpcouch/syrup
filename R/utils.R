@@ -6,8 +6,8 @@ ps_r_processes <- function(id) {
     vctrs::vec_slice(
       ps,
       (ps$name %in% c("R", "ark", "R.exe") | grepl("rsession", ps$name)) &
-      ps$status != "zombie" &
-      ps$pid != ps::ps_pid()
+        ps$status != "zombie" &
+        ps$pid != ps::ps_pid()
     )
 
   ps$rss <- bench::bench_bytes(ps$rss)
@@ -15,7 +15,7 @@ ps_r_processes <- function(id) {
 
   vctrs::vec_cbind(
     tibble::new_tibble(
-      list(id = rep(id, nrow(ps)), time  = rep(Sys.time(), nrow(ps)))
+      list(id = rep(id, nrow(ps)), time = rep(Sys.time(), nrow(ps)))
     ),
     ps[!colnames(ps) %in% c("username", "status", "created", "ps_handle")]
   )
