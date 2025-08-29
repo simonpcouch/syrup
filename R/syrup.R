@@ -15,6 +15,7 @@
 #' but may be helpful to set `peak = TRUE` for potentially very long-running
 #' processes so that the tibble doesn't grow too large.
 #' @param env The environment to evaluate `expr` in.
+#' @param save_csv_results The path to a csv file to save the results. Defaults to character(0).
 #'
 #' @returns A tibble with columns `id` and `time` and a number of columns from
 #' [ps::ps()] output describing memory and CPU usage. Notably, the process ID
@@ -62,7 +63,13 @@
 #' # computations are evaluated in parallel. see package README
 #' # for an example.
 #' @export
-syrup <- function(expr, interval = .5, peak = FALSE, env = caller_env()) {
+syrup <- function(
+  expr,
+  interval = .5,
+  peak = FALSE,
+  env = caller_env(),
+  save_csv_results = character(0)
+) {
   expr <- substitute(expr)
   if (!is_double(interval, n = 1, finite = TRUE)) {
     abort("`interval` must be a single, finite numeric.")
@@ -72,6 +79,9 @@ syrup <- function(expr, interval = .5, peak = FALSE, env = caller_env()) {
   }
   if (!is_environment(env)) {
     abort("`env` must be an environment.")
+  }
+  if (length(save_csv_results) != 0 && !is_string(save_csv_results)) {
+    abort("`save_csv_results` must be a single file name.")
   }
 
   # create a new temporary R session `sesh`
@@ -85,11 +95,20 @@ syrup <- function(expr, interval = .5, peak = FALSE, env = caller_env()) {
 
   # regularly take snapshots of memory usage of R sessions
   sesh$call(
-    function(interval, keep_going_file, ps_r_processes, exclude, peak) {
+    function(
+      interval,
+      keep_going_file,
+      ps_r_processes,
+      exclude,
+      peak,
+      save_csv_results
+    ) {
       id <- 1
       res <- ps_r_processes(id = id)
       current_peak <- sum(res$rss, na.rm = TRUE)
-
+      if (length(save_csv_results) == 1 & nrow(res) > 0) {
+        write.csv(res, file = save_csv_results)
+      }
       while (file.exists(keep_going_file)) {
         id <- id + 1
         Sys.sleep(interval)
@@ -103,6 +122,9 @@ syrup <- function(expr, interval = .5, peak = FALSE, env = caller_env()) {
         } else {
           res <- vctrs::vec_rbind(res, new_res)
         }
+        if (length(save_csv_results) == 1 & nrow(res) > 0) {
+          write.csv(res, file = save_csv_results)
+        }
       }
 
       res
@@ -111,7 +133,8 @@ syrup <- function(expr, interval = .5, peak = FALSE, env = caller_env()) {
       interval = interval,
       keep_going_file = keep_going_file,
       ps_r_processes = ps_r_processes,
-      peak = peak
+      peak = peak,
+      save_csv_results = save_csv_results
     )
   )
 
@@ -124,7 +147,9 @@ syrup <- function(expr, interval = .5, peak = FALSE, env = caller_env()) {
 
   res <- retrieve_results(sesh)
 
-  withr::deferred_clear()
+  if (length(save_csv_results) == 0) {
+    withr::deferred_clear()
+  }
 
   if (identical(res$id[length(res$id)], 1) && !isTRUE(peak)) {
     rlang::warn(c(

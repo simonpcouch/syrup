@@ -16,7 +16,10 @@ test_that("syrup works", {
 
   expect_s3_class(res, "tbl_df")
 
-  expect_named(res, c("id", "time", "pid", "ppid", "name", "pct_cpu", "rss", "vms"))
+  expect_named(
+    res,
+    c("id", "time", "pid", "ppid", "name", "pct_cpu", "rss", "vms")
+  )
   expect_gte(nrow(res), 1)
   expect_equal(unique(res$id), 1:max(res$id, na.rm = TRUE))
   expect_type(res$pid, "integer")
@@ -77,4 +80,18 @@ test_that("syrup warns with only one ID", {
   skip_on_cran()
 
   expect_snapshot_warning(syrup(1))
+})
+
+
+test_that("syrup does save the results in a csv", {
+  tmp <- tempfile()
+  on.exit(unlink(tmp), add = TRUE)
+
+  res <- syrup(Sys.sleep(0.5), save_csv_results = tmp)
+
+  expect_true(file.exists(tmp))
+  expect_s3_class(read.csv(tmp), "data.frame")
+  expect_gt(read.csv(tmp) |> nrow(), 1)
+  expect_s3_class(res, "tbl_df")
+  expect_s3_class(res, "tbl_df")
 })
